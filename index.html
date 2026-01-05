@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子商务复习工具 - 名词解释（填写版）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'Microsoft YaHei', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .compare-box { transition: all 0.5s ease; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-20 text-slate-900">
+
+    <!-- Header -->
+    <header class="bg-white border-b sticky top-0 z-20 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <span class="text-blue-600">✍️</span> 名词解释·模拟考场
+            </h1>
+            <div class="flex items-center gap-4">
+                <span id="progress-text" class="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full whitespace-nowrap">1 / 30</span>
+                <div class="w-24 bg-slate-200 h-1.5 rounded-full overflow-hidden hidden sm:block">
+                    <div id="progress-bar" class="bg-blue-500 h-full transition-all duration-300" style="width: 3.3%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-8">
+        
+        <!-- Jump Control -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border mb-6 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <label for="jump-input" class="text-sm font-medium text-slate-500">快速跳转:</label>
+                <input type="number" id="jump-input" min="1" max="30" class="w-20 px-3 py-1.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="1-30">
+                <button onclick="jumpToTerm()" class="bg-slate-800 text-white px-4 py-1.5 rounded-lg hover:bg-slate-700 font-bold text-sm transition active:scale-95">确定</button>
+            </div>
+            <div class="text-xs text-slate-400 font-medium">请尽量完整描述定义，以强化记忆效果</div>
+        </div>
+
+        <!-- Question Card -->
+        <div id="term-container" class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 sm:p-10 fade-in">
+            
+            <div class="mb-8">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Terminology Review</span>
+                    <span class="text-slate-300 font-bold text-sm">ID: #<span id="current-id">1</span></span>
+                </div>
+                
+                <h2 id="term-name" class="text-2xl sm:text-4xl font-black text-slate-800 tracking-tight">
+                    正在加载...
+                </h2>
+            </div>
+
+            <!-- Writing Area -->
+            <div id="input-area" class="space-y-4">
+                <label class="block text-xs font-black text-slate-400 uppercase tracking-[0.2em] mb-2">Your Definition / 你的解释</label>
+                <textarea id="user-input" 
+                    class="w-full p-6 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none focus:border-blue-500 focus:bg-white text-lg font-medium transition-all shadow-inner min-h-[150px]" 
+                    placeholder="请输入该名词的完整定义..."></textarea>
+                
+                <button id="submit-btn" onclick="submitAnswer()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-black text-xl hover:bg-blue-700 transition-all shadow-lg active:scale-[0.98]">
+                    提交答案并核对
+                </button>
+            </div>
+
+            <!-- Comparison / Result Area (Hidden initially) -->
+            <div id="result-area" class="mt-10 hidden border-t border-slate-100 pt-10">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- User Answer Display -->
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                        <h4 class="text-xs font-black text-slate-400 mb-3 uppercase tracking-widest">你的回答</h4>
+                        <p id="user-answer-display" class="text-slate-600 leading-relaxed italic whitespace-pre-wrap">-- 未填写 --</p>
+                    </div>
+
+                    <!-- Standard Answer Display -->
+                    <div class="bg-slate-900 p-6 rounded-2xl text-white shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-5">
+                            <svg class="w-16 h-16" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+                        </div>
+                        <h4 class="text-xs font-black text-blue-400 mb-3 uppercase tracking-widest">标准答案 (完整版)</h4>
+                        <p id="standard-answer-display" class="text-lg font-bold leading-relaxed text-blue-50">
+                            <!-- Answer will be injected -->
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-8 p-4 bg-blue-50 rounded-xl text-blue-700 text-sm font-medium flex items-center gap-3">
+                    <span class="text-xl">💡</span>
+                    <span>请根据标准答案中的关键词（加点、定义、作用等）自我评判。若基本符合，即可进入下一题。</span>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="mt-12 flex items-center justify-between gap-4">
+                <button onclick="prevTerm()" class="flex-1 sm:flex-none px-8 py-3 rounded-xl border-2 border-slate-200 text-slate-500 font-bold hover:bg-slate-50 transition-all">
+                    上一题
+                </button>
+                <button onclick="nextTerm()" class="flex-1 sm:flex-none px-8 py-3 rounded-xl bg-slate-900 text-white font-bold hover:bg-black transition-all shadow-lg">
+                    下一题
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const termsData = [
+            {t: "SSL协议", d: "是由网景公司（Netscape）推出的一种安全通信协议，它能够对信用卡和个人信息提供较强的保护。"},
+            {t: "事务处理", d: "可以被看成一个或多个SQL语句系列聚集起来形成的一个逻辑工作单元。"},
+            {t: "JavaBean", d: "是一种Java类，通过封装属性和方法成为具有某种功能或者处理某项业务的对象。JavaBean组件也可以用来负责与数据库交互。"},
+            {t: "HTML", d: "即超文本标记语言（HyperText Markup Language）,它是一种用于创建和呈现互联网上页面的标准标记语言。"},
+            {t: "网上零售", d: "网上零售（B2C）是个人通过INTERNET购买商品或服务。"},
+            {t: "电子商务", d: "是指利用Internet及相关技术进行的在线交易或相关作业活动的业务。"},
+            {t: "密码体制", d: "有对称密钥密码体制和非对称密钥密码体制，对称密钥密码技术要求加密解密双方拥有相同的密钥，而非对称密钥密码技术则允许加密解密双方拥有不相同的密钥。"},
+            {t: "ERP", d: "即企业资源计划，是指建立在信息技术基础上，以系统化的管理思想，为企业决策层及员工提供决策运行手段的管理平台。"},
+            {t: "域名", d: "是互联网络上识别和定位计算机的层次结构式的字符标识，与该计算机的互联网协议（IP）地址相对应。"},
+            {t: "JSP内置对象", d: "是指在JSP页面中，不用声明就可以在脚本和表达式中直接使用的对象。"},
+            {t: "第三方支付服务商", d: "是指依法在中华人民共和国境内设立的，中立于网上交易买卖双方，中立于电子商务企业与银行，自行建立支付平台连接买卖双方，提供网上购物资金划拨渠道的独立法人。"},
+            {t: "SET协议", d: "安全电子交易协议（Secure Electronic Transaction），是由 Master Card和Visa联合Netscape等公司推出的，保证了开放网络上使用信用卡进行在线购物的安全。"},
+            {t: "支付网关", d: "是位于Internet和传统的银行专网之间，用于连接银行专用网络与 Internet的一组服务器。"},
+            {t: "货物跟踪系统", d: "是利用条码、EDI、全球卫星定位系统、地理信息系统、通信等技术，获取有关货物运输动态信息，提高运输服务质量的技术系统。"},
+            {t: "request对象", d: "即请求对象，表示客户端对服务器发送的请求；主要用于接收客户端通过HTTP协议传送给服务器端的数据。"},
+            {t: "互惠链接", d: "即分别在自己的网站上放置对方网站的名称和超级链接，以达到互相推广的目的。"},
+            {t: "自营物流", d: "是指企业自身经营物流业务，建设全资或是控股物流子公司，完成企业物流配送业务。"},
+            {t: "表单元素", d: "组成表单的最小单位，包括单行文本框、复选框、单选按钮、下拉菜单、按钮等。表单元素是表单必不可缺的组成部分。"},
+            {t: "XML", d: "是SGML的子集，在网页设计上与HTML间有互补的关系，它属于一种上层语言，可以用来定义“标记集”，大都用在数据的交换上。"},
+            {t: "IP地址", d: "是IP协议为互联网上的每一个网络和每一台主机分配的一个唯一的地址，是识别Internet网络中的主机及网络设备的唯一标识。"},
+            {t: "专家系统", d: "就是一种在特定领域内具有专家水平解决问题能力的程序系统。"},
+            {t: "“人单合一双赢”模式", d: "海尔的商业模式。“人”即员工，“单”指用户需求；“人单合一”即让员工与用户融为一体。“双赢”则体现为员工在为用户创造价值的过程中实现自身价值。"},
+            {t: "EDI", d: "电子数据交换，是指按照同一规定的一套通用标准格式，将标准的经济信息通过通信网络传输在贸易伙伴的电子计算机系统之间进行数据交换和自动处理，俗称“无纸交易”。"},
+            {t: "JDBC API", d: "为Java开发者使用数据库提供了统一的编程接口，它由一组Java类和接口组成。"},
+            {t: "支付宝", d: "2004年12月正式推出的第三方支付平台，通过担保交易模式，在交易完成并确保顾客满意后款项才转到卖家，有效降低了交易风险。"},
+            {t: "电子政务", d: "就是政府机构运用现代计算机和网络技术，将其管理和服务职能转移到网络上去完成。"},
+            {t: "TCP/IP", d: "是 Internet 网络协议集的总称，含有上百个协议，TCP 和 IP 是这个集合中最基本、也是最重要的两个协议。"},
+            {t: "物流", d: "物品从供应地向接收地的实体流动过程。在供应链上表现为商品由供应商到顾客的流通，以及相反流向的退货流通。"},
+            {t: "Servlet", d: "一种扩展 Web 服务器功能的服务器端程序，接收客户端用户的请求并动态产生响应，是 Java Web 应用程序设计的最基本技术。"},
+            {t: "物流一体化", d: "以物流系统为核心，由生产企业、经由物流企业、销售企业，直至消费者的供应链的整体化和系统化。"}
+        ];
+
+        let currentIdx = 0;
+        let submitted = false;
+
+        const el = {
+            container: document.getElementById('term-container'),
+            name: document.getElementById('term-name'),
+            input: document.getElementById('user-input'),
+            resultArea: document.getElementById('result-area'),
+            userDisplay: document.getElementById('user-answer-display'),
+            standardDisplay: document.getElementById('standard-answer-display'),
+            progText: document.getElementById('progress-text'),
+            progBar: document.getElementById('progress-bar'),
+            jump: document.getElementById('jump-input'),
+            id: document.getElementById('current-id'),
+            submitBtn: document.getElementById('submit-btn')
+        };
+
+        function render() {
+            const data = termsData[currentIdx];
+            submitted = false;
+            
+            el.container.classList.remove('fade-in');
+            void el.container.offsetWidth;
+            el.container.classList.add('fade-in');
+
+            el.id.innerText = currentIdx + 1;
+            el.name.innerText = data.t;
+            el.input.value = '';
+            el.resultArea.classList.add('hidden');
+            el.submitBtn.innerText = "提交答案并核对";
+            el.submitBtn.classList.replace('bg-slate-500', 'bg-blue-600');
+
+            el.progText.innerText = `${currentIdx + 1} / ${termsData.length}`;
+            el.progBar.style.width = `${((currentIdx + 1) / termsData.length) * 100}%`;
+            el.jump.value = currentIdx + 1;
+            el.input.focus();
+        }
+
+        function submitAnswer() {
+            if (submitted) return;
+            const userVal = el.input.value.trim();
+            const data = termsData[currentIdx];
+            
+            submitted = true;
+            el.userDisplay.innerText = userVal || "-- 未填写 --";
+            el.standardDisplay.innerText = data.d;
+            el.resultArea.classList.remove('hidden');
+            el.submitBtn.innerText = "已提交核对";
+            el.submitBtn.classList.replace('bg-blue-600', 'bg-slate-500');
+
+            // 滚动到结果区域
+            setTimeout(() => {
+                el.resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function nextTerm() {
+            if (currentIdx < termsData.length - 1) {
+                currentIdx++;
+                render();
+            } else {
+                alert("已完成全部 30 个名词的复习考场练习！");
+            }
+        }
+
+        function prevTerm() {
+            if (currentIdx > 0) {
+                currentIdx--;
+                render();
+            }
+        }
+
+        function jumpToTerm() {
+            const val = parseInt(el.jump.value);
+            if (val >= 1 && val <= termsData.length) {
+                currentIdx = val - 1;
+                render();
+            }
+        }
+
+        window.onload = render;
+
+        // 快捷键支持
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' && document.activeElement !== el.input) nextTerm();
+            if (e.key === 'ArrowLeft' && document.activeElement !== el.input) prevTerm();
+            if (e.ctrlKey && e.key === 'Enter') submitAnswer();
+        });
+    </script>
+</body>
+</html>
